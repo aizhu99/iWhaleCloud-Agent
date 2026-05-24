@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Skill Manifest",
+  "type": "object",
+  "properties": {
+    "name": { "type": "string" },
+    "version": { "type": "string" },
+    "description": { "type": "string" },
+    "artifact_type": { "type": "string" },
+    "mime": { "type": "string" },
+    "input_schema": { "type": "object" },
+    "output_schema": { "type": "object" },
+    "error_model": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": { "type": "string" },
+          "retryable": { "type": "boolean" },
+          "description": { "type": "string" }
+        },
+        "required": ["code", "retryable", "description"]
+      }
+    },
+    "examples": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "properties": {
+          "input": { "type": "object" },
+          "output": { "type": "object" }
+        },
+        "required": ["input", "output"]
+      }
+    },
+    "side_effects": {
+      "type": "object",
+      "properties": {
+        "writes_files": { "type": "boolean" },
+        "idempotent": { "type": "boolean" },
+        "supports_dry_run": { "type": "boolean" }
+      },
+      "required": ["writes_files", "idempotent", "supports_dry_run"]
+    },
+    "cost_model": { "type": "object" },
+    "verify_hints": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  },
+  "required": [
+    "name",
+    "version",
+    "description",
+    "artifact_type",
+    "mime",
+    "input_schema",
+    "output_schema",
+    "error_model",
+    "examples",
+    "side_effects",
+    "cost_model",
+    "verify_hints"
+  ]
+}

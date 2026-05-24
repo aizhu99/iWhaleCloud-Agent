@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Executor Action",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "action": { "const": "plan" },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "description": { "type": "string" },
+              "acceptance_hint": { "type": "string" }
+            },
+            "required": ["id", "description"]
+          }
+        }
+      },
+      "required": ["action", "steps"]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "action": { "enum": ["dry_run", "call_skill"] },
+        "step_id": { "type": "string" },
+        "skill_name": { "type": "string" },
+        "args": { "type": "object" }
+      },
+      "required": ["action", "step_id", "skill_name", "args"]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "action": { "const": "inspect_artifacts" },
+        "step_id": { "type": "string" }
+      },
+      "required": ["action", "step_id"]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "action": { "const": "read_artifact" },
+        "step_id": { "type": "string" },
+        "artifact_id": { "type": "string" },
+        "mode": { "type": "string", "enum": ["metadata", "excerpt"] },
+        "range": {
+          "type": "object",
+          "properties": {
+            "start": { "type": "integer", "minimum": 0 },
+            "end": { "type": "integer", "minimum": 1 }
+          }
+        }
+      },
+      "required": ["action", "step_id", "artifact_id"]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "action": { "const": "critic_review" },
+        "step_id": { "type": "string" },
+        "artifact_ids": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "required": ["action", "step_id"]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "action": { "const": "final" },
+        "summary": { "type": "string" },
+        "artifact_ids": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "required": ["action", "summary", "artifact_ids"]
+    }
+  ]
+}

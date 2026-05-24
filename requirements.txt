@@ -1,0 +1,2 @@
+# No third-party runtime dependencies are required for the offline demo.
+# The project uses only the Python standard library by default.
