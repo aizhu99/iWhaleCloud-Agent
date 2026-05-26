@@ -16,25 +16,28 @@ class ContextManager:
         self,
         *,
         task: TaskRecord,
-        manifests: list[dict[str, Any]],
+        packages: list[dict[str, Any]],
         plan: list[PlanStep],
         completed_steps: list[str],
         recent_events: list[EventRecord],
         artifacts: list[ArtifactRecord],
         last_observation: dict[str, Any] | None,
+        package_runs: dict[str, str] | None = None,
     ) -> dict[str, Any]:
-        skill_summaries = []
-        for manifest in manifests:
-            skill_summaries.append(
-                {
-                    "name": manifest["name"],
-                    "description": manifest["description"],
-                    "input_schema": manifest["input_schema"],
-                    "side_effects": manifest["side_effects"],
-                    "verify_hints": manifest["verify_hints"],
-                    "cost_model": manifest["cost_model"],
-                }
-            )
+        package_summaries = [
+            {
+                "package_id": package["package_id"],
+                "name": package["name"],
+                "description": package["description"],
+                "root": package["root"],
+                "key_files": package.get("key_files", [])[:6],
+                "script_files": package.get("script_files", [])[:10],
+                "output_hints": package.get("output_hints", []),
+                "command_examples": package.get("command_examples", [])[:6],
+                "notes": package.get("notes", []),
+            }
+            for package in packages
+        ]
         event_summaries = [
             {
                 "type": event.type,
@@ -53,6 +56,7 @@ class ContextManager:
                 "path": artifact.path,
                 "size": artifact.size,
                 "meta": artifact.meta,
+                "skill_name": artifact.skill_name,
             }
             for artifact in artifacts
         ]
@@ -62,23 +66,26 @@ class ContextManager:
                 "text": task.text,
                 "constraints": task.constraints,
             },
-            "available_skills": skill_summaries,
+            "available_skill_packages": package_summaries,
             "state": {
                 "plan": [step.to_dict() for step in plan],
                 "completed_steps": completed_steps,
                 "last_observation": last_observation,
+                "package_runs": package_runs or {},
             },
             "recent_events": event_summaries,
             "artifacts": artifact_summaries,
             "instructions": {
-                "context_limit_note": "Use artifact metadata by default and request read_artifact only when necessary.",
-                "repair_note": "If dry-run, call_skill, or critic feedback reports retryable issues, repair arguments and retry.",
+                "context_limit_note": "Use metadata by default. Read only the specific file ranges or artifact excerpts you need.",
+                "package_execution_note": "For skill packages, inspect docs first, then propose and dry-run commands before executing them.",
+                "repair_note": "If any retryable error appears, revise parameters, file content, or commands and try again.",
             },
         }
         raw = str(snapshot)
         if len(raw) > self.max_context_chars:
-            snapshot["recent_events"] = event_summaries[-max(3, self.recent_event_limit // 2) :]
+            snapshot["recent_events"] = event_summaries[-max(4, self.recent_event_limit // 2) :]
             snapshot["artifacts"] = artifact_summaries[-4:]
+            snapshot["available_skill_packages"] = package_summaries[:4]
             if snapshot["state"]["last_observation"]:
                 snapshot["state"]["last_observation"] = {
                     "summary": clip_text(str(snapshot["state"]["last_observation"]), self.max_context_chars // 4)

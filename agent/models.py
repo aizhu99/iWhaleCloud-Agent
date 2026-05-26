@@ -41,6 +41,7 @@ class EventRecord:
     latency_ms: int | None
     error: dict[str, Any] | None
     cache_hit: bool = False
+    details: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -56,6 +57,7 @@ class TaskResult:
     artifact_ids: list[str] = field(default_factory=list)
     artifact_paths: list[str] = field(default_factory=list)
     raw_final: dict[str, Any] | None = None
+    package_outputs: list[dict[str, Any]] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

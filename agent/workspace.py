@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import re
 import struct
 import threading
@@ -16,6 +17,7 @@ class WorkspaceStore:
     def __init__(self, root: Path, artifact_excerpt_chars: int = 320) -> None:
         self.root = root
         self.artifacts_dir = self.root / "artifacts"
+        self.runs_dir = self.root / "runs"
         self.artifacts_index_path = self.root / "artifacts.json"
         self.tasks_index_path = self.root / "tasks.json"
         self.events_path = self.root / "events.jsonl"
@@ -25,6 +27,7 @@ class WorkspaceStore:
 
     def _bootstrap(self) -> None:
         self.artifacts_dir.mkdir(parents=True, exist_ok=True)
+        self.runs_dir.mkdir(parents=True, exist_ok=True)
         for path, default in ((self.artifacts_index_path, []), (self.tasks_index_path, [])):
             ensure_parent(path)
             if not path.exists():
@@ -48,6 +51,16 @@ class WorkspaceStore:
 
     def new_artifact_path(self, extension: str) -> Path:
         return self.artifacts_dir / f"{uuid.uuid4().hex}.{extension.lstrip('.')}"
+
+    def prepare_package_run(self, *, task_id: str, package_id: str, source_root: Path) -> Path:
+        target = self.runs_dir / task_id / package_id
+        with self._lock:
+            if target.exists():
+                return target
+            if target.parent.exists():
+                target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copytree(source_root, target, dirs_exist_ok=True)
+        return target
 
     def list_artifacts(self, task_id: str | None = None) -> list[ArtifactRecord]:
         artifacts = [ArtifactRecord.from_dict(item) for item in self._read_json(self.artifacts_index_path, [])]
@@ -183,3 +196,8 @@ class WorkspaceStore:
             if task.id == task_id:
                 return task
         return None
+
+    def list_tasks(self) -> list[TaskRecord]:
+        tasks = [TaskRecord.from_dict(item) for item in self._read_json(self.tasks_index_path, [])]
+        tasks.sort(key=lambda item: item.updated_at, reverse=True)
+        return tasks

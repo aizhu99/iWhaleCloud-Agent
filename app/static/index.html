@@ -1,0 +1,1099 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>数字员工 Agent Skill 执行台</title>
+  <style>
+    :root {
+      --bg: #efe8dc;
+      --card: rgba(255, 251, 244, 0.94);
+      --card-strong: #fffdf9;
+      --ink: #20303a;
+      --muted: #60707b;
+      --line: #d7c6b5;
+      --accent: #af3f30;
+      --accent-soft: rgba(175, 63, 48, 0.12);
+      --teal: #1f6b75;
+      --teal-soft: rgba(31, 107, 117, 0.12);
+      --gold: #c68b2f;
+      --shadow: 0 20px 50px rgba(43, 33, 21, 0.08);
+      --radius: 20px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at left top, rgba(175, 63, 48, 0.14), transparent 30%),
+        radial-gradient(circle at right top, rgba(31, 107, 117, 0.16), transparent 25%),
+        linear-gradient(180deg, #f6f0e5 0%, var(--bg) 100%);
+    }
+    .page {
+      width: min(1600px, calc(100vw - 28px));
+      margin: 18px auto 28px;
+      display: grid;
+      grid-template-columns: 320px minmax(0, 1.7fr) minmax(380px, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    .column {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+    .wide-card {
+      grid-column: 2 / 4;
+    }
+    .card {
+      background: var(--card);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(215, 198, 181, 0.9);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .card-head {
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid rgba(215, 198, 181, 0.7);
+      background: linear-gradient(180deg, rgba(255,255,255,0.55), rgba(255,248,239,0.7));
+    }
+    .card-head h1, .card-head h2, .card-head h3 {
+      margin: 0;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+    .card-head p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      line-height: 1.5;
+      font-size: 13px;
+    }
+    .card-body {
+      padding: 18px 20px 20px;
+    }
+    .hero {
+      padding: 22px 22px 20px;
+      background:
+        linear-gradient(135deg, rgba(175,63,48,0.12), rgba(31,107,117,0.08)),
+        linear-gradient(180deg, rgba(255,252,247,0.95), rgba(255,248,239,0.92));
+    }
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: 28px;
+      line-height: 1.2;
+    }
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.65;
+      font-size: 14px;
+    }
+    .stats, .overview-grid {
+      display: grid;
+      gap: 12px;
+    }
+    .stats {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      margin-top: 18px;
+    }
+    .overview-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .stat, .overview-card {
+      padding: 14px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.82);
+      border: 1px solid rgba(215, 198, 181, 0.85);
+    }
+    .stat strong, .overview-card strong {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .stat span, .overview-card span {
+      font-size: 15px;
+      font-weight: 700;
+      word-break: break-word;
+      line-height: 1.55;
+    }
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    textarea, input {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255,255,255,0.94);
+      color: var(--ink);
+      padding: 12px 14px;
+      font: inherit;
+    }
+    textarea {
+      resize: vertical;
+      min-height: 128px;
+      line-height: 1.6;
+    }
+    .row { margin-bottom: 14px; }
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 11px 18px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      color: white;
+      background: linear-gradient(135deg, var(--accent), #d15a45);
+      box-shadow: 0 10px 22px rgba(175, 63, 48, 0.22);
+    }
+    button.secondary {
+      background: linear-gradient(135deg, var(--teal), #2e8793);
+      box-shadow: 0 10px 22px rgba(31, 107, 117, 0.18);
+    }
+    button.minor {
+      background: linear-gradient(135deg, #80684f, #9b8368);
+      box-shadow: 0 10px 22px rgba(99, 79, 57, 0.14);
+    }
+    .task-list, .timeline, .llm-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow: auto;
+      padding-right: 4px;
+    }
+    .task-list { max-height: 340px; }
+    .timeline { max-height: 760px; }
+    .llm-list { max-height: 660px; }
+    .task-item {
+      padding: 12px 14px;
+      border-radius: 16px;
+      border: 1px solid rgba(215, 198, 181, 0.9);
+      background: rgba(255,255,255,0.82);
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+    .task-item:hover, .task-item.active {
+      transform: translateY(-1px);
+      border-color: rgba(175, 63, 48, 0.55);
+    }
+    .task-item h4 {
+      margin: 0 0 6px;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .task-item p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(255,255,255,0.85);
+      border: 1px solid rgba(215, 198, 181, 0.85);
+    }
+    .status-queued { color: #85612b; background: rgba(198, 139, 47, 0.1); }
+    .status-running { color: var(--teal); background: var(--teal-soft); }
+    .status-succeeded { color: #2e6f44; background: rgba(66, 140, 95, 0.12); }
+    .status-failed { color: var(--accent); background: var(--accent-soft); }
+    .journey {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .step {
+      position: relative;
+      padding: 14px 14px 14px 54px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.84);
+      border: 1px solid rgba(215, 198, 181, 0.9);
+      min-height: 110px;
+    }
+    .step::before {
+      content: "";
+      position: absolute;
+      left: 22px;
+      top: 18px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #d7c6b5;
+      box-shadow: 0 0 0 7px rgba(215, 198, 181, 0.18);
+    }
+    .step.running::before { background: var(--teal); box-shadow: 0 0 0 7px rgba(31, 107, 117, 0.15); }
+    .step.done::before { background: #2f7e4d; box-shadow: 0 0 0 7px rgba(47, 126, 77, 0.12); }
+    .step.failed::before { background: var(--accent); box-shadow: 0 0 0 7px rgba(175, 63, 48, 0.12); }
+    .step h4 {
+      margin: 0 0 6px;
+      font-size: 14px;
+    }
+    .step p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .event, .llm-card, .artifact-card {
+      border-radius: 18px;
+      border: 1px solid rgba(215, 198, 181, 0.88);
+      background: rgba(255,255,255,0.86);
+      overflow: hidden;
+    }
+    .event-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(232, 222, 211, 0.8);
+    }
+    .event-type, .llm-badge {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      border: 1px solid rgba(215, 198, 181, 0.9);
+      background: rgba(255,255,255,0.92);
+      color: var(--ink);
+    }
+    .event-type {
+      background: rgba(31, 107, 117, 0.08);
+      color: var(--teal);
+      text-transform: uppercase;
+    }
+    .event-body, .llm-card, .artifact-card {
+      padding: 14px;
+    }
+    .event-body {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .event-body p, .artifact-card p, .llm-card p {
+      margin: 0;
+      line-height: 1.65;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      border-radius: 14px;
+      padding: 12px 14px;
+      background: #f8f3eb;
+      border: 1px solid #eadfce;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 12px;
+      color: #2d3a41;
+      line-height: 1.65;
+    }
+    .artifact-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .artifact-card h4, .llm-card h4 {
+      margin: 0 0 8px;
+      font-size: 14px;
+    }
+    .artifact-card a {
+      display: inline-block;
+      margin-top: 8px;
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 700;
+    }
+    .artifact-frame, .artifact-image {
+      width: 100%;
+      border-radius: 14px;
+      border: 1px solid rgba(215, 198, 181, 0.82);
+      background: #fff;
+      margin-top: 10px;
+    }
+    .artifact-frame { height: 340px; }
+    .artifact-image { display: block; height: auto; }
+    .llm-card.request { border-left: 5px solid var(--teal); }
+    .llm-card.response { border-left: 5px solid var(--accent); }
+    .llm-meta {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .llm-text {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.72;
+      color: var(--ink);
+      white-space: pre-wrap;
+    }
+    details.raw-json {
+      margin-top: 10px;
+    }
+    details.raw-json summary {
+      cursor: pointer;
+      color: var(--teal);
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .empty {
+      padding: 16px;
+      border-radius: 16px;
+      border: 1px dashed rgba(215, 198, 181, 0.95);
+      background: rgba(255,255,255,0.45);
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+    @media (max-width: 1320px) {
+      .page { grid-template-columns: 320px 1fr; }
+      .page > .column:last-child { grid-column: 1 / -1; }
+      .wide-card { grid-column: 1 / -1; }
+      .journey { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 920px) {
+      .page { grid-template-columns: 1fr; }
+      .overview-grid, .stats, .journey { grid-template-columns: 1fr; }
+      .wide-card { grid-column: 1 / -1; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="column">
+      <article class="card hero">
+        <h1>数字员工 Agent Skill 执行台</h1>
+        <p>这里不是单纯的 API 连通性页面，而是面向通用 skill package 调试的 Agent 客户端。你可以提交自然语言任务，观察执行器如何发现 skill、读取文档、生成文件、dry-run、执行命令、审稿修复并最终交付产物。</p>
+        <div class="stats" id="runtimeStats"></div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <h2>发起任务</h2>
+          <p>推荐直接输入真实业务目标。执行器会把任务交给大模型规划，再通过通用协议驱动本地 skill package。</p>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <label for="taskText">任务描述</label>
+            <textarea id="taskText">请使用 Kami skill package 生成一页中文 PDF 简报，主题为数字员工 Agent Skill 执行器，突出通用执行、文档排版、事件流可视化和审稿修复能力。</textarea>
+          </div>
+          <div class="row">
+            <label for="taskConstraints">约束 JSON（可选）</label>
+            <textarea id="taskConstraints">{
+  "package_id": "kami",
+  "title": "数字员工 Agent Skill 执行器",
+  "subtitle": "Kami 通用 skill package 调试演示"
+}</textarea>
+          </div>
+          <div class="actions">
+            <button id="submitBtn">提交任务</button>
+            <button id="refreshBtn" class="secondary" type="button">刷新当前任务</button>
+            <button id="presetBtn" class="minor" type="button">切换为 Landing Page 示例</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <h3>任务历史</h3>
+          <p>点击任意任务，可以回放完整的执行轨迹、LLM 交互过程和最终产物。</p>
+        </div>
+        <div class="card-body">
+          <div class="task-list" id="taskList"></div>
+        </div>
+      </article>
+    </section>
+
+    <section class="column">
+      <article class="card">
+        <div class="card-head">
+          <h2>执行总览</h2>
+          <p id="taskHeadline">尚未选择任务。</p>
+        </div>
+        <div class="card-body">
+          <div class="overview-grid" id="overviewGrid"></div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <h3>Agent 执行阶段</h3>
+          <p>从技能发现、文档检查、文件准备、dry-run、执行、审稿到最终交付，按真正的 Agent 节奏展示。</p>
+        </div>
+        <div class="card-body">
+          <div class="journey" id="journey"></div>
+        </div>
+      </article>
+    </section>
+
+    <section class="column">
+      <article class="card">
+        <div class="card-head">
+          <h3>LLM 往返过程</h3>
+          <p>这里会把原始 JSON 事件翻译成更易读的中文过程说明，帮助你看清“执行器向模型发了什么，模型又返回了什么决策”。</p>
+        </div>
+        <div class="card-body">
+          <div class="llm-list" id="llmList"></div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <h3>最终产物</h3>
+          <p>支持预览 PDF、图片与 HTML 等产物，便于直接评估 skill package 的交付质量。</p>
+        </div>
+        <div class="card-body">
+          <div class="artifact-panel" id="artifactPanel"></div>
+        </div>
+      </article>
+    </section>
+
+    <article class="card wide-card">
+      <div class="card-head">
+        <h3>执行时间线</h3>
+        <p>完整事件流，包含命令试跑、真实执行、workspace 观察、缓存命中、错误与修复。该区域已加宽，便于直接阅读每一条细节。</p>
+      </div>
+      <div class="card-body">
+        <div class="timeline" id="timeline"></div>
+      </div>
+    </article>
+  </main>
+
+  <script>
+    const runtimeStats = document.getElementById("runtimeStats");
+    const taskListEl = document.getElementById("taskList");
+    const overviewGrid = document.getElementById("overviewGrid");
+    const journeyEl = document.getElementById("journey");
+    const timelineEl = document.getElementById("timeline");
+    const llmListEl = document.getElementById("llmList");
+    const artifactPanelEl = document.getElementById("artifactPanel");
+    const taskHeadline = document.getElementById("taskHeadline");
+    const submitBtn = document.getElementById("submitBtn");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const presetBtn = document.getElementById("presetBtn");
+    const taskTextEl = document.getElementById("taskText");
+    const taskConstraintsEl = document.getElementById("taskConstraints");
+
+    const STEP_ORDER = [
+      { key: "plan", title: "规划", description: "理解任务并拆成通用执行步骤。" },
+      { key: "discover_skills", title: "发现技能包", description: "选择合适的 skill package。" },
+      { key: "inspect_skill_file", title: "阅读文档", description: "读取 SKILL.md、AGENTS.md 或模板文件。" },
+      { key: "write_workspace_file", title: "准备文件", description: "在本地工作区写入或修订任务文件。" },
+      { key: "dry_run_command", title: "命令试跑", description: "先检查命令是否合法与风险。" },
+      { key: "execute_command", title: "执行命令", description: "在 package 运行目录中执行本地命令。" },
+      { key: "observe_workspace", title: "观察结果", description: "查看产物和工作区变化。" },
+      { key: "register_artifact", title: "登记产物", description: "把最终文件纳入 artifact 管理与缓存。" },
+      { key: "critic_review", title: "审稿验收", description: "由 critic 对结果做结构化审核。" },
+      { key: "final", title: "交付", description: "返回最终总结与下载地址。" }
+    ];
+
+    const runtimeState = {
+      currentTaskId: "",
+      pollTimer: null,
+      runtime: null,
+      tasks: [],
+      task: null,
+      events: []
+    };
+
+    async function fetchJson(url, options) {
+      const response = await fetch(url, options);
+      if (!response.ok) {
+        throw new Error(`请求失败: ${response.status}`);
+      }
+      return await response.json();
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;");
+    }
+
+    function prettyJson(value) {
+      return JSON.stringify(value, null, 2);
+    }
+
+    async function loadRuntime() {
+      runtimeState.runtime = await fetchJson("/runtime");
+      renderRuntime();
+    }
+
+    async function loadTasks() {
+      runtimeState.tasks = await fetchJson("/tasks");
+      renderTaskList();
+    }
+
+    async function loadTask(taskId) {
+      runtimeState.task = await fetchJson(`/tasks/${taskId}`);
+      runtimeState.events = await fetchJson(`/tasks/${taskId}/events`);
+      runtimeState.currentTaskId = taskId;
+      renderTask();
+      if (runtimeState.task.status === "succeeded" || runtimeState.task.status === "failed") {
+        stopPolling();
+      }
+    }
+
+    function renderRuntime() {
+      const runtime = runtimeState.runtime;
+      if (!runtime) return;
+      const items = [
+        ["当前后端", runtime.active_backend],
+        ["模型", runtime.model],
+        ["API Key", runtime.api_key_present ? "已配置" : "未配置"],
+        ["Workspace", runtime.workspace_root],
+        ["可用 skill package", (runtime.skill_packages || []).join("、") || "无"]
+      ];
+      runtimeStats.innerHTML = items.map(([label, value]) => `
+        <div class="stat">
+          <strong>${escapeHtml(label)}</strong>
+          <span>${escapeHtml(value)}</span>
+        </div>
+      `).join("");
+    }
+
+    function renderTaskList() {
+      if (!runtimeState.tasks.length) {
+        taskListEl.innerHTML = '<div class="empty">还没有历史任务。先提交一个以 Kami 为例的 skill package 任务，观察通用执行链路。</div>';
+        return;
+      }
+      taskListEl.innerHTML = runtimeState.tasks.map(task => {
+        const active = task.id === runtimeState.currentTaskId ? "active" : "";
+        const summary = task.text.length > 60 ? task.text.slice(0, 60) + "..." : task.text;
+        return `
+          <div class="task-item ${active}" data-task-id="${escapeHtml(task.id)}">
+            <h4>${escapeHtml(summary)}</h4>
+            <p>${escapeHtml(task.updated_at || "")}</p>
+            <p><span class="status-pill status-${escapeHtml(task.status)}">${escapeHtml(task.status)}</span></p>
+          </div>
+        `;
+      }).join("");
+      document.querySelectorAll(".task-item").forEach(item => {
+        item.addEventListener("click", async () => {
+          const taskId = item.getAttribute("data-task-id");
+          startPolling(taskId);
+          await loadTask(taskId);
+        });
+      });
+    }
+
+    function renderTask() {
+      const task = runtimeState.task;
+      const events = runtimeState.events;
+      if (!task) {
+        taskHeadline.textContent = "尚未选择任务。";
+        overviewGrid.innerHTML = '<div class="empty">提交任务后，这里会展示 package 选择、命令执行和产物交付的摘要信息。</div>';
+        journeyEl.innerHTML = '<div class="empty">Agent 执行阶段会根据事件流自动点亮。</div>';
+        timelineEl.innerHTML = '<div class="empty">这里会展示完整事件流。</div>';
+        llmListEl.innerHTML = '<div class="empty">这里会展示 planner / critic 的请求与响应说明。</div>';
+        artifactPanelEl.innerHTML = '<div class="empty">任务成功后，这里会出现 PDF、图片或 HTML 等产物预览。</div>';
+        return;
+      }
+
+      taskHeadline.textContent = `${task.status === "succeeded" ? "任务已完成" : task.status === "failed" ? "任务执行失败" : "任务执行中"} | task_id=${task.id}`;
+
+      const llmEvents = events.filter(event => event.type === "llm_request" || event.type === "llm_response");
+      const finalSummary = task.result?.summary || task.error || "等待执行完成";
+      const usedPackages = [...new Set(events.filter(event => event.tool_name && event.tool_name !== "llm").map(event => event.tool_name))].join(" / ") || "未确定";
+      const overviewItems = [
+        ["任务状态", task.status],
+        ["涉及 package", usedPackages],
+        ["事件总数", String(events.length)],
+        ["LLM 往返", String(llmEvents.length)],
+        ["当前后端", task.runtime?.active_backend || runtimeState.runtime?.active_backend || "unknown"],
+        ["结果摘要", finalSummary]
+      ];
+      overviewGrid.innerHTML = overviewItems.map(([label, value]) => `
+        <div class="overview-card">
+          <strong>${escapeHtml(label)}</strong>
+          <span>${escapeHtml(value)}</span>
+        </div>
+      `).join("");
+
+      renderJourney(events, task);
+      renderTimeline(events);
+      renderLlmEvents(llmEvents);
+      renderArtifacts(task);
+    }
+
+    function renderJourney(events, task) {
+      const latestByType = {};
+      for (const event of events) {
+        if (STEP_ORDER.some(step => step.key === event.type)) {
+          latestByType[event.type] = event;
+        }
+      }
+      journeyEl.innerHTML = STEP_ORDER.map(step => {
+        const event = latestByType[step.key];
+        let state = "";
+        if (event) {
+          if ((step.key === "critic_review" && event.message.includes("found issues")) || event.error) state = "failed";
+          else state = "done";
+        } else if (task.status === "running") {
+          state = "running";
+        }
+        const note = event ? event.message : step.description;
+        return `
+          <div class="step ${state}">
+            <h4>${escapeHtml(step.title)}</h4>
+            <p>${escapeHtml(note)}</p>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderTimeline(events) {
+      if (!events.length) {
+        timelineEl.innerHTML = '<div class="empty">当前任务还没有事件。</div>';
+        return;
+      }
+      timelineEl.innerHTML = events.map(event => {
+        const detailsText = summarizeEventDetails(event);
+        const details = detailsText ? `<pre>${escapeHtml(detailsText)}</pre>` : "";
+        const error = event.error ? `<pre>${escapeHtml(prettyJson(event.error))}</pre>` : "";
+        return `
+          <article class="event">
+            <div class="event-head">
+              <div>
+                <div class="event-type">${escapeHtml(event.type)}</div>
+                <div style="margin-top:8px; font-weight:600; line-height:1.6;">${escapeHtml(event.message)}</div>
+              </div>
+              <div style="text-align:right; font-size:12px; color:var(--muted); min-width:180px;">
+                <div>${escapeHtml(event.step_id || "-")}</div>
+                <div>${escapeHtml(event.timestamp || "")}</div>
+              </div>
+            </div>
+            <div class="event-body">
+              <p>执行对象：${escapeHtml(event.tool_name || "-")} | cache_hit：${String(Boolean(event.cache_hit))} | latency_ms：${escapeHtml(event.latency_ms ?? "-")}</p>
+              ${details}
+              ${error}
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderLlmEvents(events) {
+      if (!events.length) {
+        llmListEl.innerHTML = '<div class="empty">当前任务还没有 LLM 往返记录。提交任务后，这里会显示 planner 和 critic 的交互说明。</div>';
+        return;
+      }
+      llmListEl.innerHTML = events.map(event => {
+        const summary = summarizeLlmEvent(event);
+        return `
+          <article class="llm-card ${event.type === 'llm_request' ? 'request' : 'response'}">
+            <h4>${escapeHtml(summary.title)}</h4>
+            <div class="llm-meta">
+              <span class="llm-badge">${escapeHtml(summary.direction)}</span>
+              <span class="llm-badge">${escapeHtml(summary.phase)}</span>
+              <span class="llm-badge">${escapeHtml(summary.backend)}</span>
+            </div>
+            <p>${escapeHtml(event.message)}</p>
+            <div class="llm-text">${escapeHtml(summary.text)}</div>
+            <details class="raw-json">
+              <summary>查看原始事件 JSON</summary>
+              <pre>${escapeHtml(prettyJson(event.details || {}))}</pre>
+            </details>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderArtifacts(task) {
+      const urls = task.artifact_urls || [];
+      if (!urls.length) {
+        artifactPanelEl.innerHTML = '<div class="empty">等待生成产物。执行器完成 artifact 注册后，这里会自动展示可下载文件。</div>';
+        return;
+      }
+      artifactPanelEl.innerHTML = urls.map((url, index) => {
+        const type = inferArtifactType(url, task, index);
+        const title = `产物 ${index + 1}`;
+        if (type === "image") {
+          return `
+            <div class="artifact-card">
+              <h4>${title}</h4>
+              <p>图片产物预览，可直接检查构图、标题位置、风格与尺寸。</p>
+              <img class="artifact-image" src="${escapeHtml(url)}" alt="${escapeHtml(title)}">
+              <a href="${escapeHtml(url)}" target="_blank">打开原图</a>
+            </div>
+          `;
+        }
+        if (type === "html") {
+          return `
+            <div class="artifact-card">
+              <h4>${title}</h4>
+              <p>HTML 产物预览，适合查看 landing page 或中间文档文件。</p>
+              <iframe class="artifact-frame" src="${escapeHtml(url)}"></iframe>
+              <a href="${escapeHtml(url)}" target="_blank">打开 HTML</a>
+            </div>
+          `;
+        }
+        return `
+          <div class="artifact-card">
+            <h4>${title}</h4>
+            <p>PDF 或通用文档产物预览，可用于检查排版、结构与最终交付效果。</p>
+            <iframe class="artifact-frame" src="${escapeHtml(url)}"></iframe>
+            <a href="${escapeHtml(url)}" target="_blank">下载 / 打开产物</a>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function inferArtifactType(url, task, index) {
+      const lower = url.toLowerCase();
+      if (lower.includes(".png") || lower.includes(".jpg") || lower.includes(".jpeg")) return "image";
+      if (lower.includes(".html")) return "html";
+      const taskArtifact = task.result?.artifact_paths?.[index] || "";
+      if (taskArtifact.toLowerCase().endsWith(".html")) return "html";
+      return "document";
+    }
+
+    function summarizeEventDetails(event) {
+      const details = event.details || {};
+      switch (event.type) {
+        case "discover_skills":
+          return describePackageDiscovery(details);
+        case "inspect_skill_file":
+        case "read_workspace_file":
+          return describeFileRead(details);
+        case "write_workspace_file":
+          return describeFileWrite(details);
+        case "dry_run_command":
+        case "execute_command":
+          return describeCommand(details);
+        case "observe_workspace":
+          return describeWorkspaceObservation(details);
+        case "register_artifact":
+          return describeArtifactRegistration(details, event.cache_hit);
+        case "critic_review":
+          return describeCriticEvent(details);
+        case "final":
+          return describeFinal(details);
+        default:
+          return details.summary || (Object.keys(details).length ? prettyJson(details) : "");
+      }
+    }
+
+    function describePackageDiscovery(details) {
+      const packages = details.packages || [];
+      if (!packages.length) return "当前未发现任何 skill package。";
+      return packages.map(item => {
+        const examples = (item.command_examples || []).slice(0, 3).join(" | ") || "无";
+        return [
+          `package_id: ${item.package_id}`,
+          `说明: ${item.description || "无"}`,
+          `关键文件: ${(item.key_files || []).join("、") || "无"}`,
+          `命令示例: ${examples}`
+        ].join("\n");
+      }).join("\n\n");
+    }
+
+    function describeFileRead(details) {
+      const file = details.file || {};
+      const content = clipText(file.content || "", 1200);
+      return `文件: ${file.relative_path || "未知"}\n范围: ${file.start_line || "-"}-${file.end_line || "-"}\n内容摘录:\n${content}`;
+    }
+
+    function describeFileWrite(details) {
+      const file = details.file || {};
+      return `已写入文件: ${file.relative_path || "未知"}\n文件大小: ${file.size ?? "-"} 字节`;
+    }
+
+    function describeCommand(details) {
+      const lines = [
+        `命令: ${details.command || "未知"}`,
+        `目的: ${details.purpose || "未说明"}`,
+        `工作目录: ${details.workdir || "未知"}`,
+      ];
+      if (Array.isArray(details.issues) && details.issues.length) {
+        lines.push(`问题: ${details.issues.join("；")}`);
+      }
+      if (Array.isArray(details.risk_flags) && details.risk_flags.length) {
+        lines.push(`风险标记: ${details.risk_flags.join("；")}`);
+      }
+      if (typeof details.returncode !== "undefined") {
+        lines.push(`返回码: ${details.returncode}`);
+      }
+      if (details.stdout) {
+        lines.push(`stdout 摘录:\n${clipText(details.stdout, 900)}`);
+      }
+      if (details.stderr) {
+        lines.push(`stderr 摘录:\n${clipText(details.stderr, 600)}`);
+      }
+      if (Array.isArray(details.candidate_outputs) && details.candidate_outputs.length) {
+        lines.push(`候选输出:\n${details.candidate_outputs.map(item => `- ${item.relative_path} (${item.suffix}, ${item.size} bytes)`).join("\n")}`);
+      }
+      return lines.join("\n");
+    }
+
+    function describeWorkspaceObservation(details) {
+      const workspace = details.workspace || {};
+      const files = workspace.files || [];
+      if (!files.length) return `工作目录: ${workspace.workdir || "未知"}\n未发现可展示文件。`;
+      return `工作目录: ${workspace.workdir || "未知"}\n最近文件:\n${files.map(item => `- ${item.relative_path} | ${item.suffix || "file"} | ${item.size} bytes`).join("\n")}`;
+    }
+
+    function describeArtifactRegistration(details, cacheHit) {
+      return [
+        `artifact_id: ${details.artifact_id || "未知"}`,
+        `路径: ${details.artifact_path || "未知"}`,
+        `来源: ${cacheHit ? "缓存复用" : "新注册"}`,
+        `元信息: ${prettyJson(details.meta || {})}`
+      ].join("\n");
+    }
+
+    function describeCriticEvent(details) {
+      const issues = details.issues || [];
+      if (!issues.length) return "审稿通过，当前 artifact 已满足验收标准。";
+      return issues.map((issue, index) => `${index + 1}. 严重级别=${issue.severity}；问题=${issue.message}；修复建议=${issue.repair_suggestion}`).join("\n");
+    }
+
+    function describeFinal(details) {
+      return `总结: ${details.summary || "无"}\nartifact_ids: ${(details.artifact_ids || []).join("、") || "无"}`;
+    }
+
+    function startPolling(taskId) {
+      runtimeState.currentTaskId = taskId;
+      stopPolling();
+      runtimeState.pollTimer = setInterval(async () => {
+        await loadTasks();
+        await loadTask(taskId);
+      }, 1600);
+    }
+
+    function stopPolling() {
+      if (runtimeState.pollTimer) {
+        clearInterval(runtimeState.pollTimer);
+        runtimeState.pollTimer = null;
+      }
+    }
+
+    async function submitTask() {
+      const constraintsText = taskConstraintsEl.value.trim();
+      let constraints = {};
+      if (constraintsText) {
+        constraints = JSON.parse(constraintsText);
+      }
+      const result = await fetchJson("/tasks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: taskTextEl.value,
+          constraints
+        })
+      });
+      await loadTasks();
+      startPolling(result.task_id);
+      await loadTask(result.task_id);
+    }
+
+    function useLandingPreset() {
+      taskTextEl.value = "请使用 Kami skill package 生成一个面向数字员工 Agent Skill 执行器的 landing page，强调本地执行、规划、dry-run、观察、审稿修复和可视化过程。";
+      taskConstraintsEl.value = JSON.stringify({
+        package_id: "kami",
+        command: "python scripts/build.py landing-page",
+        title: "Digital Worker Skill Executor",
+        subtitle: "通用 Agent Skill Package 执行台"
+      }, null, 2);
+    }
+
+    function summarizeLlmEvent(event) {
+      const details = event.details || {};
+      const backend = details.backend || "unknown";
+      const isRequest = event.type === "llm_request";
+      const phase = event.step_id === "critic" ? "审稿阶段" : "规划阶段";
+      const direction = isRequest ? `执行器 -> ${event.step_id === "critic" ? "审稿模型" : "规划模型"}` : `${event.step_id === "critic" ? "审稿模型" : "规划模型"} -> 执行器`;
+      const title = isRequest ? "执行器发送上下文" : "模型返回下一步决策";
+      const text = buildLlmNarrative(event, details);
+      return { title, direction, phase, backend, text };
+    }
+
+    function buildLlmNarrative(event, details) {
+      if (details.action) {
+        return describePlannerAction(details.action);
+      }
+      if (details.result) {
+        return describeCriticResult(details.result);
+      }
+      if (details.request) {
+        return describeRequestPayload(event.step_id, details.request, details.backend);
+      }
+      if (details.response) {
+        return describeResponsePayload(event.step_id, details.response, details.mode || "", details.backend);
+      }
+      if (details.snapshot) {
+        return describeSnapshot(details.snapshot);
+      }
+      if (details.artifacts || details.observations) {
+        return describeCriticContext(details);
+      }
+      if (details.summary) {
+        return details.summary;
+      }
+      return "当前事件没有更多可翻译的信息。";
+    }
+
+    function describeSnapshot(snapshot) {
+      const task = snapshot.task || {};
+      const packages = (snapshot.available_skill_packages || []).map(item => item.package_id).join("、") || "未知";
+      const completed = (snapshot.state?.completed_steps || []).join("、") || "暂无";
+      const artifacts = (snapshot.artifacts || []).length;
+      return [
+        "执行器把当前上下文发给规划模型，要求它只返回一个下一步动作。",
+        `用户任务：${task.text || "未知任务"}`,
+        `当前可用 skill package：${packages}`,
+        `已完成步骤：${completed}`,
+        `当前 artifact 数量：${artifacts}`
+      ].join("\n");
+    }
+
+    function describePlannerAction(action) {
+      const kind = action.action || "unknown";
+      if (kind === "plan") {
+        const steps = (action.steps || []).map(step => `- ${step.id}: ${step.description}`).join("\n");
+        return `规划模型先产出了通用执行计划：\n${steps || "暂无步骤"}`;
+      }
+      if (kind === "discover_skills") {
+        return "规划模型要求执行器先列出可用的 skill package，再决定后续动作。";
+      }
+      if (kind === "inspect_skill_file") {
+        return `规划模型要求读取 package=${action.package_id} 的文件 ${action.relative_path}，以便理解运行方式。`;
+      }
+      if (kind === "write_workspace_file") {
+        return `规划模型要求在工作区写入文件 ${action.relative_path}，为后续构建做准备。`;
+      }
+      if (kind === "dry_run_command") {
+        return `规划模型先建议命令试跑：\npackage=${action.package_id}\ncommand=${action.command}\npurpose=${action.purpose}`;
+      }
+      if (kind === "execute_command") {
+        return `规划模型决定执行命令：\npackage=${action.package_id}\ncommand=${action.command}\npurpose=${action.purpose}`;
+      }
+      if (kind === "observe_workspace") {
+        return `规划模型要求观察 package workspace，重点路径：${(action.focus_paths || []).join("、") || "默认全局扫描"}`;
+      }
+      if (kind === "register_artifact") {
+        return `规划模型认为 ${action.relative_path} 是可交付产物，要求将其注册为 artifact。`;
+      }
+      if (kind === "critic_review") {
+        return `规划模型要求进入审稿环节，审查 artifact：${(action.artifact_ids || []).join("、") || "全部 artifact"}`;
+      }
+      if (kind === "final") {
+        return `规划模型判断任务可以收尾。\n总结：${action.summary || "无"}\n交付 artifact：${(action.artifact_ids || []).join("、") || "无"}`;
+      }
+      return `规划模型返回动作：${kind}\n${prettyJson(action)}`;
+    }
+
+    function describeCriticResult(result) {
+      const passed = Boolean(result.pass);
+      const issues = result.issues || [];
+      if (passed) {
+        return "审稿模型认为当前 artifact 已通过验收，没有发现需要修复的问题。";
+      }
+      const lines = issues.map((issue, index) => `${index + 1}. 严重级别：${issue.severity}；问题：${issue.message}；修复建议：${issue.repair_suggestion}`);
+      return `审稿模型判定当前结果仍需修复，具体问题如下：\n${lines.join("\n")}`;
+    }
+
+    function describeRequestPayload(stepId, request, backend) {
+      if (backend === "anthropic") {
+        const content = request?.messages?.[0]?.content || "";
+        const compact = String(content).replace(/\s+/g, " ").trim();
+        if (stepId === "critic") {
+          return `执行器向审稿模型发送了用户目标、约束、artifact 元信息以及最近观察，请它根据验收标准判断是否通过。\n核心内容摘录：\n${clipText(compact, 540)}`;
+        }
+        return `执行器向规划模型发送了任务上下文、可用 skill package 摘要、已完成步骤和最近事件，请它只返回下一步动作。\n核心内容摘录：\n${clipText(compact, 540)}`;
+      }
+      return "执行器把当前上下文交给 mock 模型，用于模拟真实 Agent 的下一步决策。";
+    }
+
+    function describeResponsePayload(stepId, response, mode, backend) {
+      if (backend === "anthropic") {
+        const content = response?.content || [];
+        const toolUse = content.find(item => item.type === "tool_use");
+        if (toolUse) {
+          return `模型返回了原生 tool call。\n动作：${toolUse.name}\n参数：${prettyJson(toolUse.input || {})}`;
+        }
+        const texts = content.filter(item => item.type === "text").map(item => item.text).join("\n\n").trim();
+        if (texts) {
+          return `模型返回了文本协议结果${mode ? `（${mode}）` : ""}：\n${clipText(texts, 540)}`;
+        }
+      }
+      return stepId === "critic"
+        ? "mock 审稿模型返回了结构化验收结果，执行器会据此决定是否修复重试。"
+        : "mock 规划模型返回了下一步动作，执行器会继续推进本地执行流程。";
+    }
+
+    function describeCriticContext(details) {
+      const artifacts = details.artifacts || [];
+      const observations = details.observations || {};
+      return [
+        `执行器把 ${artifacts.length} 个 artifact 的元信息交给审稿模型。`,
+        `最近观察摘要：${clipText(prettyJson(observations), 320)}`
+      ].join("\n");
+    }
+
+    function clipText(text, maxChars) {
+      const value = String(text || "");
+      if (value.length <= maxChars) return value;
+      return `${value.slice(0, maxChars)}...(已截断 ${value.length - maxChars} 个字符)`;
+    }
+
+    submitBtn.addEventListener("click", async () => {
+      try {
+        await submitTask();
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+    refreshBtn.addEventListener("click", async () => {
+      try {
+        await loadRuntime();
+        await loadTasks();
+        if (runtimeState.currentTaskId) {
+          await loadTask(runtimeState.currentTaskId);
+        } else {
+          renderTask();
+        }
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+    presetBtn.addEventListener("click", useLandingPreset);
+
+    (async function bootstrap() {
+      await loadRuntime();
+      await loadTasks();
+      if (runtimeState.tasks.length) {
+        const latest = runtimeState.tasks[0];
+        await loadTask(latest.id);
+        if (latest.status === "queued" || latest.status === "running") {
+          startPolling(latest.id);
+        }
+      } else {
+        renderTask();
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -24,12 +24,104 @@
     {
       "type": "object",
       "properties": {
-        "action": { "enum": ["dry_run", "call_skill"] },
+        "action": { "const": "discover_skills" },
         "step_id": { "type": "string" },
-        "skill_name": { "type": "string" },
-        "args": { "type": "object" }
+        "query": { "type": "string" }
       },
-      "required": ["action", "step_id", "skill_name", "args"]
+      "required": ["action", "step_id"]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "action": { "const": "inspect_skill_file" },
+        "step_id": { "type": "string" },
+        "package_id": { "type": "string" },
+        "relative_path": { "type": "string" },
+        "start_line": { "type": "integer", "minimum": 1 },
+        "end_line": { "type": "integer", "minimum": 1 }
+      },
+      "required": ["action", "step_id", "package_id", "relative_path"]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "action": { "const": "propose_command" },
+        "step_id": { "type": "string" },
+        "package_id": { "type": "string" },
+        "command": { "type": "string" },
+        "purpose": { "type": "string" }
+      },
+      "required": ["action", "step_id", "package_id", "command", "purpose"]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "action": { "const": "dry_run_command" },
+        "step_id": { "type": "string" },
+        "package_id": { "type": "string" },
+        "command": { "type": "string" },
+        "purpose": { "type": "string" }
+      },
+      "required": ["action", "step_id", "package_id", "command", "purpose"]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "action": { "const": "execute_command" },
+        "step_id": { "type": "string" },
+        "package_id": { "type": "string" },
+        "command": { "type": "string" },
+        "purpose": { "type": "string" }
+      },
+      "required": ["action", "step_id", "package_id", "command", "purpose"]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "action": { "const": "observe_workspace" },
+        "step_id": { "type": "string" },
+        "package_id": { "type": "string" },
+        "focus_paths": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "required": ["action", "step_id", "package_id"]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "action": { "const": "read_workspace_file" },
+        "step_id": { "type": "string" },
+        "package_id": { "type": "string" },
+        "relative_path": { "type": "string" },
+        "start_line": { "type": "integer", "minimum": 1 },
+        "end_line": { "type": "integer", "minimum": 1 }
+      },
+      "required": ["action", "step_id", "package_id", "relative_path"]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "action": { "const": "write_workspace_file" },
+        "step_id": { "type": "string" },
+        "package_id": { "type": "string" },
+        "relative_path": { "type": "string" },
+        "content": { "type": "string" }
+      },
+      "required": ["action", "step_id", "package_id", "relative_path", "content"]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "action": { "const": "register_artifact" },
+        "step_id": { "type": "string" },
+        "package_id": { "type": "string" },
+        "relative_path": { "type": "string" },
+        "artifact_type": { "type": "string" },
+        "mime": { "type": "string" }
+      },
+      "required": ["action", "step_id", "package_id", "relative_path"]
     },
     {
       "type": "object",

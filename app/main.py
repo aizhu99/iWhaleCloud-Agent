@@ -14,6 +14,7 @@ class SkillExecutorHTTPServer(ThreadingHTTPServer):
     def __init__(self, server_address: tuple[str, int], handler_class: type[BaseHTTPRequestHandler], task_manager: TaskManager) -> None:
         super().__init__(server_address, handler_class)
         self.task_manager = task_manager
+        self.project_root = Path(__file__).resolve().parent.parent
 
 
 class SkillExecutorHandler(BaseHTTPRequestHandler):
@@ -44,8 +45,17 @@ class SkillExecutorHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:  # noqa: N802
         path = urlparse(self.path).path
+        if path == "/":
+            self._send_file(self.server.project_root / "app/static/index.html", inline=True, content_type="text/html; charset=utf-8")
+            return
         if path == "/health":
             self._send_json({"status": "ok"})
+            return
+        if path == "/runtime":
+            self._send_json(self.server.task_manager.runtime_info())
+            return
+        if path == "/tasks":
+            self._send_json(self.server.task_manager.list_tasks())
             return
         if path == "/artifacts":
             self._send_json(self.server.task_manager.list_artifacts())
@@ -65,6 +75,7 @@ class SkillExecutorHandler(BaseHTTPRequestHandler):
                 self._send_json({"error": "Task not found"}, status=HTTPStatus.NOT_FOUND)
                 return
             payload = task.to_dict()
+            payload["runtime"] = self.server.task_manager.runtime_info()
             if task.result:
                 payload["artifact_urls"] = [f"/artifacts/{artifact_id}" for artifact_id in task.result.artifact_ids]
                 payload["events_url"] = f"/tasks/{task.id}/events"
@@ -91,17 +102,20 @@ class SkillExecutorHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
-    def _send_file(self, path: Path) -> None:
+    def _send_file(self, path: Path, inline: bool = False, content_type: str | None = None) -> None:
         content = path.read_bytes()
-        mime = "application/octet-stream"
+        mime = content_type or "application/octet-stream"
         if path.suffix.lower() == ".pdf":
             mime = "application/pdf"
         if path.suffix.lower() == ".png":
             mime = "image/png"
+        if path.suffix.lower() == ".html":
+            mime = "text/html; charset=utf-8"
         self.send_response(HTTPStatus.OK.value)
         self.send_header("Content-Type", mime)
         self.send_header("Content-Length", str(len(content)))
-        self.send_header("Content-Disposition", f'attachment; filename="{path.name}"')
+        disposition = "inline" if inline else "attachment"
+        self.send_header("Content-Disposition", f'{disposition}; filename="{path.name}"')
         self.end_headers()
         self.wfile.write(content)
 
